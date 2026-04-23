@@ -1,0 +1,65 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="HabitTracker.MainPage"
+             Title="Трекер привычек">
+
+    <Grid Padding="16" Background="{StaticResource AppBackgroundGradient}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <HorizontalStackLayout Grid.Row="0" Padding="6" Spacing="12" VerticalOptions="Center" >
+            <Label x:Name="GreetingLabel" FontSize="22" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource MidnightBlue}, Dark={StaticResource White}}" HorizontalOptions="StartAndExpand" />
+           
+        </HorizontalStackLayout>
+
+        <Frame Grid.Row="1" Margin="0,8"  CornerRadius="12" BackgroundColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource Gray900}}" HasShadow="True" Padding="12">
+            <HorizontalStackLayout >
+                <VerticalStackLayout HorizontalOptions="StartAndExpand">
+                    <Label Text="Режим сна" FontAttributes="Bold" TextColor="White" VerticalOptions="Center"/>
+                    <Label x:Name="WakeTimeLabel" TextColor="White" />
+                    <Label x:Name="SleepTimeLabel" TextColor="White" />
+                </VerticalStackLayout>
+            </HorizontalStackLayout>
+        </Frame>
+
+        <RefreshView x:Name="RefreshView" Grid.Row="2" Refreshing="OnRefreshRequested">
+            <CollectionView x:Name="HabitsCollection" SelectionMode="None" ItemsLayout="VerticalList">
+                <CollectionView.ItemTemplate>
+                    <DataTemplate>
+                        <SwipeView>
+                            <SwipeView.RightItems>
+                                <SwipeItems Mode="Execute">
+                                    <SwipeItem Text="Выполнено" BackgroundColor="{StaticResource Primary}" Invoked="OnMarkCompleted" CommandParameter="{Binding .}"/>
+                                </SwipeItems>
+                            </SwipeView.RightItems>
+                            <Frame Margin="6" CornerRadius="10" Padding="10" HasShadow="True" BackgroundColor="{AppThemeBinding Light={StaticResource White}, Dark={StaticResource Gray950}}">
+                                <Frame.Triggers>
+                                    <DataTrigger TargetType="Frame" Binding="{Binding IsCompletedToday}" Value="True">
+                                        <Setter Property="Opacity" Value="0.6" />
+                                    </DataTrigger>
+                                </Frame.Triggers>
+                                <HorizontalStackLayout Spacing="12">
+                                    <Image Source="icon_habit.png" HeightRequest="44" WidthRequest="44" />
+                                    <VerticalStackLayout VerticalOptions="Center">
+                                        <Label Text="{Binding Name}" FontAttributes="Bold" />
+                                    </VerticalStackLayout>
+                                    <CheckBox IsChecked="{Binding IsCompletedToday}" IsEnabled="False" HorizontalOptions="End" VerticalOptions="Center" />
+                                </HorizontalStackLayout>
+                            </Frame>
+                        </SwipeView>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+        </RefreshView>
+
+        <HorizontalStackLayout Grid.Row="3" Spacing="12" Margin="0,12,0,0">
+            <Button Text="Новая привычка" HorizontalOptions="FillAndExpand" Clicked="OnAddHabitClicked" />
+        </HorizontalStackLayout>
+    </Grid>
+
+</ContentPage>
