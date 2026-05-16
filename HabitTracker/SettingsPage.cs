@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using HabitTracker.Services;
 using Microsoft.Maui.Controls;
 using Microsoft.Maui.Storage;
+using Microsoft.Maui.Devices;
 
 namespace HabitTracker
 {
@@ -33,10 +34,11 @@ namespace HabitTracker
                 Application.Current.UserAppTheme = darkSwitch.IsToggled ? AppTheme.Dark : AppTheme.Light;
             };
 
-            wakeHourPicker = new Picker { Title = "Часы" };
-            wakeMinutePicker = new Picker { Title = "Минуты" };
-            sleepHourPicker = new Picker { Title = "Часы" };
-            sleepMinutePicker = new Picker { Title = "Минуты" };
+            // set fixed widths so controls can be centered nicely
+            wakeHourPicker = new Picker { Title = "Часы", WidthRequest = 80, HorizontalOptions = LayoutOptions.Center };
+            wakeMinutePicker = new Picker { Title = "Минуты", WidthRequest = 80, HorizontalOptions = LayoutOptions.Center };
+            sleepHourPicker = new Picker { Title = "Часы", WidthRequest = 80, HorizontalOptions = LayoutOptions.Center };
+            sleepMinutePicker = new Picker { Title = "Минуты", WidthRequest = 80, HorizontalOptions = LayoutOptions.Center };
 
             for (int h = 0; h < 24; h++)
             {
@@ -72,7 +74,7 @@ namespace HabitTracker
             sleepHourPicker.SelectedIndexChanged += SleepChanged;
             sleepMinutePicker.SelectedIndexChanged += SleepChanged;
 
-            saveTimesButton = new Button { Text = "Сохранить время" };
+            saveTimesButton = new Button { Text = "Сохранить время", WidthRequest = 220, HorizontalOptions = LayoutOptions.Center };
             saveTimesButton.Clicked += async (s, e) =>
             {
                 var wakeToSave = selectedWake ?? DataService.GetWakeTime();
@@ -83,7 +85,7 @@ namespace HabitTracker
                 await DisplayAlert("Сохранено", "Время сохранено", "ОК");
             };
 
-            showMonthlyButton = new Button { Text = "Показать прогресс за месяц" };
+            showMonthlyButton = new Button { Text = "Показать прогресс за месяц", WidthRequest = 220, HorizontalOptions = LayoutOptions.Center };
             showMonthlyButton.Clicked += async (s, e) =>
             {
                 var habits = DataService.LoadHabits();
@@ -102,7 +104,7 @@ namespace HabitTracker
                 await DisplayAlert("Прогресс за месяц", message, "ОК");
             };
 
-            backupButton = new Button { Text = "Сделать резервную копию" };
+            backupButton = new Button { Text = "Сделать резервную копию", WidthRequest = 220, HorizontalOptions = LayoutOptions.Center };
             backupButton.Clicked += async (s, e) =>
             {
                 var path = DataService.CreateBackup();
@@ -116,51 +118,77 @@ namespace HabitTracker
                 }
             };
 
-            Content = new ScrollView
+            // build layout programmatically so we can assign Grid attached properties
+            var contentLayout = new VerticalStackLayout
             {
-                Content = new VerticalStackLayout
+                Padding = 12,
+                Spacing = 12,
+                HorizontalOptions = LayoutOptions.Center,
+                VerticalOptions = LayoutOptions.Center,
+                WidthRequest = 320
+            };
+
+            contentLayout.Children.Add(new Label { Text = "Выбор темы", HorizontalOptions = LayoutOptions.Center });
+            contentLayout.Children.Add(new HorizontalStackLayout { HorizontalOptions = LayoutOptions.Center, Spacing = 8, Children = { new Label { Text = "Белая", VerticalTextAlignment = TextAlignment.Center }, darkSwitch, new Label { Text = "Темная", VerticalTextAlignment = TextAlignment.Center } } });
+
+            contentLayout.Children.Add(new Label { Text = "Время подъема", HorizontalOptions = LayoutOptions.Center });
+            var wakeGrid = new Grid { HorizontalOptions = LayoutOptions.Center };
+            wakeGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            wakeGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            wakeGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            wakeGrid.Children.Add(wakeHourPicker);
+            var colon1 = new Label { Text = ":", VerticalTextAlignment = TextAlignment.Center, HorizontalOptions = LayoutOptions.Center };
+            wakeGrid.Children.Add(colon1);
+            wakeGrid.Children.Add(wakeMinutePicker);
+            Grid.SetColumn(wakeHourPicker, 0);
+            Grid.SetColumn(colon1, 1);
+            Grid.SetColumn(wakeMinutePicker, 2);
+            contentLayout.Children.Add(wakeGrid);
+
+            contentLayout.Children.Add(new Label { Text = "Время отхода ко сну", HorizontalOptions = LayoutOptions.Center });
+            var sleepGrid = new Grid { HorizontalOptions = LayoutOptions.Center };
+            sleepGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            sleepGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            sleepGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            sleepGrid.Children.Add(sleepHourPicker);
+            var colon2 = new Label { Text = ":", VerticalTextAlignment = TextAlignment.Center, HorizontalOptions = LayoutOptions.Center };
+            sleepGrid.Children.Add(colon2);
+            sleepGrid.Children.Add(sleepMinutePicker);
+            Grid.SetColumn(sleepHourPicker, 0);
+            Grid.SetColumn(colon2, 1);
+            Grid.SetColumn(sleepMinutePicker, 2);
+            contentLayout.Children.Add(sleepGrid);
+
+            contentLayout.Children.Add(new HorizontalStackLayout { HorizontalOptions = LayoutOptions.Center, Children = { saveTimesButton } });
+            contentLayout.Children.Add(new HorizontalStackLayout { HorizontalOptions = LayoutOptions.Center, Children = { showMonthlyButton } });
+            contentLayout.Children.Add(new HorizontalStackLayout { HorizontalOptions = LayoutOptions.Center, Children = { backupButton } });
+
+            // wrap contentLayout in a Grid with three columns so it stays centered inside the ScrollView
+            var outerGrid = new Grid
+            {
+                HorizontalOptions = LayoutOptions.FillAndExpand,
+                ColumnDefinitions =
                 {
-                    Padding = 12,
-                    Spacing = 12,
-                    HorizontalOptions = LayoutOptions.Center,
-                    VerticalOptions = LayoutOptions.Center,
-                    Children =
-                    {
-                        new Label { Text = "Выбор темы", HorizontalOptions = LayoutOptions.Center },
-                        new HorizontalStackLayout { HorizontalOptions = LayoutOptions.Center, Spacing = 8, Children = { new Label { Text = "Белая", VerticalTextAlignment = TextAlignment.Center }, darkSwitch, new Label { Text = "Темная", VerticalTextAlignment = TextAlignment.Center } } },
-
-                        new Label { Text = "Время подъема", HorizontalOptions = LayoutOptions.Center },
-                        new HorizontalStackLayout
-                        {
-                            HorizontalOptions = LayoutOptions.Center,
-                            Spacing = 6,
-                            Children =
-                            {
-                                wakeHourPicker,
-                                new Label { Text = ":", VerticalTextAlignment = TextAlignment.Center },
-                                wakeMinutePicker
-                            }
-                        },
-
-                        new Label { Text = "Время отхода ко сну", HorizontalOptions = LayoutOptions.Center },
-                        new HorizontalStackLayout
-                        {
-                            HorizontalOptions = LayoutOptions.Center,
-                            Spacing = 6,
-                            Children =
-                            {
-                                sleepHourPicker,
-                                new Label { Text = ":", VerticalTextAlignment = TextAlignment.Center },
-                                sleepMinutePicker
-                            }
-                        },
-
-                        new HorizontalStackLayout { HorizontalOptions = LayoutOptions.Center, Children = { saveTimesButton } },
-                        new HorizontalStackLayout { HorizontalOptions = LayoutOptions.Center, Children = { showMonthlyButton } },
-                        new HorizontalStackLayout { HorizontalOptions = LayoutOptions.Center, Children = { backupButton } }
-                    }
+                    new ColumnDefinition { Width = GridLength.Star },
+                    new ColumnDefinition { Width = GridLength.Auto },
+                    new ColumnDefinition { Width = GridLength.Star }
                 }
             };
+
+            // ensure outerGrid fills the screen width so center column is actually centered inside ScrollView
+            try
+            {
+                var displayWidth = DeviceDisplay.MainDisplayInfo.Width / DeviceDisplay.MainDisplayInfo.Density;
+                outerGrid.WidthRequest = displayWidth;
+            }
+            catch
+            {
+                // ignore if DeviceDisplay is not available at construction time
+            }
+
+            outerGrid.Children.Add(contentLayout);
+            Grid.SetColumn(contentLayout, 1);
+            Content = new ScrollView { Content = outerGrid, HorizontalOptions = LayoutOptions.FillAndExpand };
         }
 
         protected override void OnAppearing()
